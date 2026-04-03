@@ -5,7 +5,10 @@ import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Mail, Phone, MapPin, CheckCircle, AlertCircle, Loader2, Send } from 'lucide-react';
+import { Mail, Phone, MapPin, CheckCircle, AlertCircle, Loader2, Send, LogIn } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 const schema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -18,18 +21,44 @@ const schema = z.object({
 
 export default function ContactPage() {
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const { user } = useAuth();
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm({
     resolver: zodResolver(schema),
   });
 
+  const openAuthModal = () => {
+    window.dispatchEvent(new Event('open-auth-modal'));
+  };
+
   const onSubmit = async (data) => {
+    if (!user) {
+      openAuthModal();
+      return;
+    }
     setStatus('loading');
     try {
+      const submission = {
+        name: data.name.trim(),
+        email: data.email.trim().toLowerCase(),
+        company: data.company?.trim() || '',
+        phone: data.phone?.trim() || '',
+        service: data.service || '',
+        message: data.message.trim(),
+        submittedAt: new Date().toISOString(),
+        source: 'website-contact-form',
+        userId: user.uid,
+        userEmail: user.email,
+      };
+
+      // 1. Write directly to Firestore using authenticated client SDK
+      await addDoc(collection(db, 'contacts'), submission);
+
+      // 2. Trigger API to send email
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(submission),
       });
       if (!res.ok) throw new Error('Failed');
       setStatus('success');
@@ -71,7 +100,28 @@ export default function ContactPage() {
             >
               <div className="glass rounded-3xl p-8 md:p-10">
                 <h2 className="font-display font-bold text-main text-2xl mb-2">Send Us a Message</h2>
-                <p className="text-muted text-sm mb-8">Fill out the form below and we&apos;ll be in touch shortly.</p>
+                <p className="text-muted text-sm mb-6">Fill out the form below and we&apos;ll be in touch shortly.</p>
+
+                {/* Auth gate banner */}
+                {!user && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center justify-between gap-4 bg-brand-500/10 border border-brand-500/25 rounded-2xl px-5 py-4 mb-6"
+                  >
+                    <div>
+                      <p className="text-main text-sm font-semibold">Login required to send a message</p>
+                      <p className="text-muted text-xs mt-0.5">Your submission will be linked to your account.</p>
+                    </div>
+                    <button
+                      onClick={openAuthModal}
+                      className="flex items-center gap-2 btn-primary text-sm py-2 px-4 shrink-0"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      Login
+                    </button>
+                  </motion.div>
+                )}
 
                 {status === 'success' ? (
                   <div className="text-center py-16">
@@ -118,7 +168,7 @@ export default function ContactPage() {
                         <option>AI / ML Solutions</option>
                         <option>UI/UX Design</option>
                         <option>SaaS Development</option>
-                        <option>DevOps & Automation</option>
+                        <option>DevOps &amp; Automation</option>
                         <option>Other / Not sure</option>
                       </select>
                     </div>
@@ -141,9 +191,15 @@ export default function ContactPage() {
                       </div>
                     )}
 
-                    <button type="submit" disabled={status === 'loading'} className="btn-primary w-full justify-center text-base py-3.5">
+                    <button
+                      type="submit"
+                      disabled={status === 'loading'}
+                      className="btn-primary w-full justify-center text-base py-3.5"
+                    >
                       {status === 'loading' ? (
                         <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                      ) : !user ? (
+                        <><LogIn className="w-4 h-4" /> Login to Send Message</>
                       ) : (
                         <><Send className="w-4 h-4" /> Send Message</>
                       )}

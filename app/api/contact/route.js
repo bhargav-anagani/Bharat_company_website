@@ -14,7 +14,7 @@ const contactEmail = process.env.CONTACT_EMAIL_TO || 'hello@bharatperpetual.com'
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { name, email, company, phone, service, message } = body;
+    const { name, email, company, phone, service, message, userId, userEmail } = body;
 
     // Basic server-side validation
     if (!name || !email || !message) {
@@ -30,29 +30,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
     }
 
-    const submission = {
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      company: company?.trim() || '',
-      phone: phone?.trim() || '',
-      service: service || '',
-      message: message.trim(),
-      submittedAt: new Date().toISOString(),
-      source: 'website-contact-form',
-    };
-
-    // 1. Write to Firestore (if Firebase is configured)
-    if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) {
-      try {
-        const { db } = await import('@/lib/firebase');
-        const { collection, addDoc } = await import('firebase/firestore');
-        await addDoc(collection(db, 'contacts'), submission);
-      } catch (firebaseError) {
-        console.error('Firestore write failed:', firebaseError.message);
-      }
-    }
-
-    // 2. Send Email via Resend (if configured)
+    // Send Email via Resend (if configured)
     if (resend) {
       try {
         await resend.emails.send({
@@ -75,10 +53,7 @@ export async function POST(request) {
       }
     }
 
-    // Log to console in development
-    if (process.env.NODE_ENV === 'development') {
-      console.log('[Contact Form Submission]', submission);
-    }
+
 
     return NextResponse.json(
       { success: true, message: 'Your message has been received. We will get back to you within 48 hours.' },

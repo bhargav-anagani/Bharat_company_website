@@ -12,10 +12,10 @@ const floatingBadge = {
 export default function Hero() {
   return (
     <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden grid-bg">
-      {/* Background orbs */}
-      <div className="absolute top-1/4 -left-32 w-[500px] h-[500px] bg-brand-300/30 dark:bg-brand-600/20 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-[400px] h-[400px] bg-violet-300/30 dark:bg-violet-600/20 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-white/50 dark:bg-brand-900/30 rounded-full blur-[140px] pointer-events-none" />
+      {/* Background orbs - Reduced for a cleaner look */}
+      <div className="absolute top-1/4 -left-10 w-[400px] h-[400px] bg-brand-500/15 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-1/4 -right-10 w-[400px] h-[400px] bg-violet-500/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-[140px] pointer-events-none" />
 
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 pt-28 pb-16">
@@ -40,7 +40,7 @@ export default function Hero() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.3 }}
-          className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-main leading-[1.1] tracking-tight mb-6"
+          className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold text-main leading-[1.1] tracking-tight mb-6"
         >
           Transforming Businesses
           <br />
@@ -85,8 +85,8 @@ export default function Hero() {
             { value: '7+', label: 'Years Experience' },
             { value: '98%', label: 'Client Retention' },
           ].map((stat) => (
-            <div key={stat.label} className="glass rounded-2xl p-5">
-              <div className="font-display text-2xl md:text-3xl font-bold gradient-text mb-1">
+            <div key={stat.label} className="glass rounded-2xl p-5 border border-white/5">
+              <div className="font-display text-2xl md:text-3xl font-regular text-main mb-1">
                 {stat.value}
               </div>
               <div className="text-muted text-xs sm:text-sm">{stat.label}</div>

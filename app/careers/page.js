@@ -5,8 +5,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Briefcase, MapPin, Clock, ChevronDown, ChevronUp, CheckCircle, Loader2, Send, Heart, Zap, Users, TrendingUp } from 'lucide-react';
+import { Briefcase, MapPin, Clock, ChevronDown, ChevronUp, CheckCircle, Loader2, Send, Heart, Zap, Users, TrendingUp, LogIn } from 'lucide-react';
 import { jobOpenings } from '@/lib/data';
+import { useAuth } from '@/context/AuthContext';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 const applySchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -80,18 +83,40 @@ function JobCard({ job }) {
 
 export default function CareersPage() {
   const [submitStatus, setSubmitStatus] = useState('idle');
+  const { user } = useAuth();
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm({
     resolver: zodResolver(applySchema),
   });
 
+  const openAuthModal = () => window.dispatchEvent(new Event('open-auth-modal'));
+
   const onSubmit = async (data) => {
+    if (!user) { openAuthModal(); return; }
     setSubmitStatus('loading');
     try {
+      const application = {
+        name: data.name.trim(),
+        email: data.email.trim().toLowerCase(),
+        phone: data.phone.trim(),
+        role: data.role,
+        linkedin: data.linkedin?.trim() || '',
+        portfolio: data.portfolio?.trim() || '',
+        experience: data.experience,
+        coverLetter: data.coverLetter.trim(),
+        appliedAt: new Date().toISOString(),
+        status: 'new',
+        source: 'website-careers-form',
+        userId: user.uid,
+        userEmail: user.email,
+      };
+
+      await addDoc(collection(db, 'jobApplications'), application);
+
       const res = await fetch('/api/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(application),
       });
       if (!res.ok) throw new Error('Failed');
       setSubmitStatus('success');
@@ -195,6 +220,27 @@ export default function CareersPage() {
               <p className="text-muted">Don&apos;t see the right role? Apply anyway — we&apos;re always looking for great people.</p>
             </div>
 
+            {/* Auth gate banner */}
+            {!user && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center justify-between gap-4 bg-brand-500/10 border border-brand-500/25 rounded-2xl px-5 py-4 mb-6"
+              >
+                <div>
+                  <p className="text-main text-sm font-semibold">Login required to submit an application</p>
+                  <p className="text-muted text-xs mt-0.5">Your application will be linked to your account.</p>
+                </div>
+                <button
+                  onClick={openAuthModal}
+                  className="flex items-center gap-2 btn-primary text-sm py-2 px-4 shrink-0"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  Login
+                </button>
+              </motion.div>
+            )}
+
             {submitStatus === 'success' ? (
               <div className="text-center py-12">
                 <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5">
@@ -282,6 +328,8 @@ export default function CareersPage() {
                 <button type="submit" disabled={submitStatus === 'loading'} className="btn-primary w-full justify-center text-base py-3.5">
                   {submitStatus === 'loading' ? (
                     <><Loader2 className="w-4 h-4 animate-spin" /> Submitting...</>
+                  ) : !user ? (
+                    <><LogIn className="w-4 h-4" /> Login to Submit Application</>
                   ) : (
                     <><Send className="w-4 h-4" /> Submit Application</>
                   )}
